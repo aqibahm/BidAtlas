@@ -30,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
   double       _resultsPerSource = 15.0;
   String       _sortBy = 'deadline'; // 'deadline' or 'published'
   String?      _selectedCountry; // null means show all countries
+  bool         _showExpiringSoon = false; // filter for notices expiring ≤14 days
 
   late StorageService _storage;
 
@@ -333,6 +334,28 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildExpiringSoonFilter() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: Row(
+      children: [
+        Text(
+          'Urgency:',
+          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilterChip(
+            label:         const Text('⏰ Expiring Soon (≤14 days)'),
+            selected:      _showExpiringSoon,
+            onSelected:    (v) => setState(() => _showExpiringSoon = v),
+            selectedColor: AppTheme.warnAmber.withOpacity(0.15),
+            checkmarkColor: AppTheme.warnAmber,
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _buildResultsSlider() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: Column(
@@ -367,6 +390,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _buildToggles(),
       _buildSortOptions(),
       _buildCountryFilter(),
+      _buildExpiringSoonFilter(),
       _buildResultsSlider(),
     ],
     initiallyExpanded: false,
@@ -401,10 +425,21 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildResults() {
     if (_loading) return const Center(child: CircularProgressIndicator());
 
-    // Filter notices by selected country
-    final filteredNotices = _selectedCountry == null
-        ? _notices
-        : _notices.where((notice) => notice.country == _selectedCountry).toList();
+    // Filter notices by selected country and expiring soon
+    final filteredNotices = _notices.where((notice) {
+      // Country filter
+      if (_selectedCountry != null && notice.country != _selectedCountry) {
+        return false;
+      }
+      // Expiring soon filter (≤14 days)
+      if (_showExpiringSoon) {
+        final daysUntilDeadline = notice.daysUntilDeadline;
+        if (daysUntilDeadline == null || daysUntilDeadline > 14 || daysUntilDeadline < 0) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
 
     if (filteredNotices.isEmpty) return Center(
       child: Column(
@@ -433,8 +468,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _lastKeyword.isNotEmpty
                 ? 'Results for "${_lastKeyword}" - ${filteredNotices.length} results'
                     '${_selectedCountry != null ? ' in $_selectedCountry' : ''}'
+                    '${_showExpiringSoon ? ' (expiring soon)' : ''}'
                 : '${filteredNotices.length} notices'
-                    '${_selectedCountry != null ? ' in $_selectedCountry' : ''}',
+                    '${_selectedCountry != null ? ' in $_selectedCountry' : ''}'
+                    '${_showExpiringSoon ? ' (expiring soon)' : ''}',
             style: TextStyle(fontSize: 12, color: Colors.grey[600]),
           ),
         ),
