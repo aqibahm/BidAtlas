@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 import '../models/notice.dart';
+import 'translation_service.dart';
 
 class TEDService {
   static const _apiUrl = 'https://api.ted.europa.eu/v3/notices/search';
@@ -81,10 +82,13 @@ class TEDService {
       return [];
     }
     debugPrint('TED parsed ${(notices as List).length} notices');
-    return notices
+    final parsedNotices = notices
         .whereType<Map<String, dynamic>>()
         .map((n) => Notice.fromTED(n, keyword))
         .toList();
+
+    // Translate notices to English
+    return await _translateNotices(parsedNotices);
   }
 
   // ── RSS Fallback ──────────────────────────────────────────
@@ -141,7 +145,39 @@ class TEDService {
       ));
     }
 
-    return results;
+    return _translateNotices(results);
+  }
+
+  // ── Translation ───────────────────────────────────────────
+
+  Future<List<Notice>> _translateNotices(List<Notice> notices) async {
+    final translationService = TranslationService();
+
+    final translatedNotices = <Notice>[];
+    for (final notice in notices) {
+      try {
+        final translatedTitle = await translationService.translateToEnglish(notice.title);
+        final translatedType = await translationService.translateToEnglish(notice.type);
+
+        translatedNotices.add(Notice(
+          id: notice.id,
+          title: translatedTitle,
+          source: notice.source,
+          type: translatedType,
+          country: notice.country,
+          agency: notice.agency,
+          deadline: notice.deadline,
+          amount: notice.amount,
+          link: notice.link,
+          keyword: notice.keyword,
+        ));
+      } catch (e) {
+        // If translation fails, keep original notice
+        translatedNotices.add(notice);
+      }
+    }
+
+    return translatedNotices;
   }
 }
 

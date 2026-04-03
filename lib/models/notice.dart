@@ -49,6 +49,20 @@ class Notice {
     return d != null && d > 7 && d <= 14;
   }
 
+  String get formattedDeadline {
+    if (deadline.isEmpty) return '';
+    try {
+      // Assume deadline is in yyyy-mm-dd format
+      final parts = deadline.split('-');
+      if (parts.length == 3) {
+        return '${parts[2]}-${parts[1]}-${parts[0]}'; // dd-mm-yyyy
+      }
+      return deadline; // fallback to original format
+    } catch (_) {
+      return deadline; // fallback to original format
+    }
+  }
+
   factory Notice.fromWorldBank(Map<String, dynamic> n, String keyword) {
     final nid  = (n['id'] as String? ?? '');
     final link = n['url'] as String? ??
@@ -144,4 +158,30 @@ class Notice {
 
   static String _take(String s, int n) =>
       s.length > n ? s.substring(0, n) : s;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'source': source,
+    'type': type,
+    'country': country,
+    'agency': agency,
+    'deadline': deadline,
+    'amount': amount,
+    'link': link,
+    'keyword': keyword,
+  };
+
+  factory Notice.fromJson(Map<String, dynamic> json) => Notice(
+    id: json['id'] as String? ?? '',
+    title: json['title'] as String? ?? '',
+    source: json['source'] as String? ?? '',
+    type: json['type'] as String? ?? '',
+    country: json['country'] as String? ?? '',
+    agency: json['agency'] as String? ?? '',
+    deadline: json['deadline'] as String? ?? '',
+    amount: json['amount'] as String? ?? '',
+    link: json['link'] as String? ?? '',
+    keyword: json['keyword'] as String? ?? '',
+  );
 }

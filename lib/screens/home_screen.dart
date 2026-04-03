@@ -27,6 +27,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String       _lastKeyword = '';
   bool         _includeWB  = true;
   bool         _includeTED = true;
+  double       _resultsPerSource = 15.0;
+  String       _sortBy = 'deadline'; // 'deadline' or 'published'
+  String?      _selectedCountry; // null means show all countries
 
   late StorageService _storage;
 
@@ -59,25 +62,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final results = <Notice>[];
     await Future.wait([
       if (_includeWB)
-        _wbService.search(keyword: keyword, rows: 15)
+        _wbService.search(keyword: keyword, rows: _resultsPerSource.toInt())
             .then(results.addAll).catchError((_) {}),
       if (_includeTED)
-        _tedService.search(keyword: keyword, rows: 15)
+        _tedService.search(keyword: keyword, rows: _resultsPerSource.toInt())
             .then(results.addAll).catchError((_) {}),
     ]);
 
-    results.sort((a, b) {
-      if (a.deadline.isEmpty && b.deadline.isEmpty) return 0;
-      if (a.deadline.isEmpty) return 1;
-      if (b.deadline.isEmpty) return -1;
-      return a.deadline.compareTo(b.deadline);
-    });
+    _sortResults();
 
     setState(() { _notices = results; _loading = false; });
   }
 
   Future<void> _saveKeyword() async {
-    final kw = _lastKeyword.trim();
+    final kw = _controller.text.trim();
     if (kw.isEmpty) return;
 
     if (_storage.isKeywordSaved(kw)) {
@@ -103,11 +101,31 @@ class _HomeScreenState extends State<HomeScreen> {
     ));
   }
 
+  void _changeSort(String sortBy) {
+    setState(() => _sortBy = sortBy);
+    _sortResults();
+  }
+
+  void _sortResults() {
+    setState(() {
+      _notices.sort((a, b) {
+        // For now, both options sort by deadline
+        // TODO: Implement different sorting for published date
+        if (a.deadline.isEmpty && b.deadline.isEmpty) return 0;
+        if (a.deadline.isEmpty) return 1;
+        if (b.deadline.isEmpty) return -1;
+        return a.deadline.compareTo(b.deadline);
+      });
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bid Atlas'),
+        title: const Text('BidAtlas'),
+        backgroundColor: AppTheme.navy,
+        elevation: 0,
         actions: [
           IconButton(
             icon:    const Icon(Icons.bookmark_outline),
@@ -119,33 +137,48 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildHeader(),
-          _buildSearchBar(),
-          _buildToggles(),
-          _buildQuickKeywords(),
-          const Divider(height: 1),
-          Expanded(child: _buildResults()),
-        ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(),
+            _buildSearchBar(),
+            _buildFiltersExpansionTile(),
+            _buildQuickKeywords(),
+            const Divider(height: 1),
+            Expanded(child: _buildResults()),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildHeader() => Container(
-    color: AppTheme.navy,
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    width: double.infinity,
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          AppTheme.navy,
+          AppTheme.navy.withOpacity(0.8),
+        ],
+      ),
+    ),
+    padding: const EdgeInsets.only(bottom: 16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('🌐 Global Bid Atlas',
-            style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Text('🌐 Global Procurement Notice Tracker',
+              style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+        ),
         const SizedBox(height: 2),
-        Text('World Bank · TED Europa — Live data',
-            style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 12)),
-        const SizedBox(height: 2),
-        Text('Built by Aqib Ahmed, KPMG G&PS · Personal initiative',
-            style: TextStyle(color: Colors.white.withOpacity(0.45), fontSize: 10)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text('World Bank · TED Europa — Live data',
+              style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 12)),
+        ),
       ],
     ),
   );
@@ -159,9 +192,15 @@ class _HomeScreenState extends State<HomeScreen> {
             controller:     _controller,
             textInputAction: TextInputAction.search,
             onSubmitted:    _search,
-            decoration:     const InputDecoration(
+            decoration: InputDecoration(
               hintText:   'Search by keyword...',
               prefixIcon: Icon(Icons.search, color: AppTheme.blue),
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.bookmark_add_outlined),
+                onPressed: _controller.text.trim().isNotEmpty ? _saveKeyword : null,
+                tooltip: _controller.text.trim().isNotEmpty ? 'Save search' : null,
+                color: _controller.text.trim().isNotEmpty ? AppTheme.blue : Colors.grey[400],
+              ),
             ),
           ),
         ),
@@ -178,47 +217,183 @@ class _HomeScreenState extends State<HomeScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
     child: Row(
       children: [
-        FilterChip(
-          label:         const Text('🌍 World Bank'),
-          selected:      _includeWB,
-          onSelected:    (v) => setState(() => _includeWB = v),
-          selectedColor: AppTheme.blue.withOpacity(0.15),
-          checkmarkColor: AppTheme.blue,
+        Text(
+          'Source:',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey[600],
+          ),
         ),
         const SizedBox(width: 8),
-        FilterChip(
-          label:         const Text('🇪🇺 TED Europa'),
-          selected:      _includeTED,
-          onSelected:    (v) => setState(() => _includeTED = v),
-          selectedColor: AppTheme.tedBlue.withOpacity(0.15),
-          checkmarkColor: AppTheme.tedBlue,
-        ),
-        const Spacer(),
-        if (_lastKeyword.isNotEmpty)
-          TextButton.icon(
-            icon:      const Icon(Icons.bookmark_add_outlined, size: 16),
-            label:     const Text('Save'),
-            onPressed: _saveKeyword,
+        Expanded(
+          child: FilterChip(
+            label:         const Text('🌍 World Bank'),
+            selected:      _includeWB,
+            onSelected:    (v) => setState(() => _includeWB = v),
+            selectedColor: AppTheme.blue.withOpacity(0.15),
+            checkmarkColor: AppTheme.blue,
           ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilterChip(
+            label:         const Text('🇪🇺 TED Europa'),
+            selected:      _includeTED,
+            onSelected:    (v) => setState(() => _includeTED = v),
+            selectedColor: AppTheme.tedBlue.withOpacity(0.15),
+            checkmarkColor: AppTheme.tedBlue,
+          ),
+        ),
       ],
     ),
   );
 
-  Widget _buildQuickKeywords() => SizedBox(
-    height: 38,
-    child: ListView.separated(
-      scrollDirection:  Axis.horizontal,
-      padding:          const EdgeInsets.symmetric(horizontal: 16),
-      itemCount:        _quickKeywords.length,
-      separatorBuilder: (_, __) => const SizedBox(width: 8),
-      itemBuilder:      (_, i) => ActionChip(
-        label:           Text(_quickKeywords[i]),
-        backgroundColor: AppTheme.lightBlue,
-        labelStyle:      const TextStyle(fontSize: 12, color: AppTheme.navy),
-        onPressed: () {
-          _controller.text = _quickKeywords[i];
-          _search(_quickKeywords[i]);
-        },
+  Widget _buildSortOptions() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: Row(
+      children: [
+        Text(
+          'Sort by:',
+          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilterChip(
+            label:         const Text('Deadline'),
+            selected:      _sortBy == 'deadline',
+            onSelected:    (v) => v ? _changeSort('deadline') : null,
+            selectedColor: AppTheme.navy.withOpacity(0.1),
+            checkmarkColor: AppTheme.navy,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilterChip(
+            label:         const Text('Published Date'),
+            selected:      _sortBy == 'published',
+            onSelected:    (v) => v ? _changeSort('published') : null,
+            selectedColor: AppTheme.navy.withOpacity(0.1),
+            checkmarkColor: AppTheme.navy,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildCountryFilter() {
+    // Get unique countries from current notices
+    final countries = _notices
+        .map((n) => n.country)
+        .where((c) => c.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+
+    if (countries.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          Text(
+            'Country:',
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey[300]!),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: DropdownButton<String?>(
+                value: _selectedCountry,
+                hint: const Text('All countries', style: TextStyle(fontSize: 14)),
+                isExpanded: true,
+                underline: const SizedBox.shrink(),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('All countries'),
+                  ),
+                  ...countries.map((country) => DropdownMenuItem<String?>(
+                    value: country,
+                    child: Text(country, style: const TextStyle(fontSize: 14)),
+                  )),
+                ],
+                onChanged: (value) => setState(() => _selectedCountry = value),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResultsSlider() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Results per source: ${_resultsPerSource.toInt()}',
+          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+        ),
+        Slider(
+          value: _resultsPerSource,
+          min: 5,
+          max: 50,
+          divisions: 9,
+          label: _resultsPerSource.toInt().toString(),
+          onChanged: (value) => setState(() => _resultsPerSource = value),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildFiltersExpansionTile() => ExpansionTile(
+    title: Text(
+      'Filters & Options',
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: AppTheme.navy,
+      ),
+    ),
+    children: [
+      _buildToggles(),
+      _buildSortOptions(),
+      _buildCountryFilter(),
+      _buildResultsSlider(),
+    ],
+    initiallyExpanded: false,
+    collapsedBackgroundColor: Colors.grey[50],
+    backgroundColor: Colors.grey[50],
+    collapsedIconColor: AppTheme.navy,
+    iconColor: AppTheme.navy,
+  );
+
+  Widget _buildQuickKeywords() => Container(
+    margin: const EdgeInsets.only(top: 8, bottom: 8),
+    child: SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection:  Axis.horizontal,
+        padding:          const EdgeInsets.symmetric(horizontal: 16),
+        itemCount:        _quickKeywords.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder:      (_, i) => ActionChip(
+          label:           Text(_quickKeywords[i]),
+          backgroundColor: AppTheme.lightBlue,
+          labelStyle:      const TextStyle(fontSize: 12, color: AppTheme.navy),
+          onPressed: () {
+            _controller.text = _quickKeywords[i];
+            _search(_quickKeywords[i]);
+          },
+        ),
       ),
     ),
   );
@@ -226,7 +401,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildResults() {
     if (_loading) return const Center(child: CircularProgressIndicator());
 
-    if (_notices.isEmpty) return Center(
+    // Filter notices by selected country
+    final filteredNotices = _selectedCountry == null
+        ? _notices
+        : _notices.where((notice) => notice.country == _selectedCountry).toList();
+
+    if (filteredNotices.isEmpty) return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -235,7 +415,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             _lastKeyword.isEmpty
                 ? 'Search for a keyword to get started'
-                : 'No results found for "$_lastKeyword"',
+                : _selectedCountry != null
+                    ? 'No results found for "$_lastKeyword" in $_selectedCountry'
+                    : 'No results found for "$_lastKeyword"',
             style: TextStyle(color: Colors.grey[500]),
           ),
         ],
@@ -248,15 +430,18 @@ class _HomeScreenState extends State<HomeScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
           child: Text(
-            '${_notices.length} notices'
-            '${_lastKeyword.isNotEmpty ? ' for "$_lastKeyword"' : ''}',
+            _lastKeyword.isNotEmpty
+                ? 'Results for "${_lastKeyword}" - ${filteredNotices.length} results'
+                    '${_selectedCountry != null ? ' in $_selectedCountry' : ''}'
+                : '${filteredNotices.length} notices'
+                    '${_selectedCountry != null ? ' in $_selectedCountry' : ''}',
             style: TextStyle(fontSize: 12, color: Colors.grey[600]),
           ),
         ),
         Expanded(
           child: ListView.builder(
-            itemCount:   _notices.length,
-            itemBuilder: (_, i) => NoticeCard(notice: _notices[i]),
+            itemCount:   filteredNotices.length,
+            itemBuilder: (_, i) => NoticeCard(notice: filteredNotices[i]),
             padding:     const EdgeInsets.only(bottom: 24),
           ),
         ),

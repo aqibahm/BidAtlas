@@ -4,9 +4,11 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/saved_keyword.dart';
+import '../models/notice.dart';
 
 const _kSavedKeywords = 'saved_keywords';
 const _kNoticeCache   = 'notice_cache_';
+const _kFavorites     = 'favorite_notices';
 
 class StorageService {
   static StorageService? _instance;
@@ -79,5 +81,47 @@ class StorageService {
 
   Future<void> setCachedIds(String keyword, Set<String> ids) async {
     await _prefs.setString('$_kNoticeCache$keyword', ids.join(','));
+  }
+
+  // ── Favorites ─────────────────────────────────────────────
+
+  List<Notice> getFavorites() {
+    final raw = _prefs.getStringList(_kFavorites) ?? [];
+    return raw
+        .map((s) {
+          try {
+            return Notice.fromJson(jsonDecode(s) as Map<String, dynamic>);
+          } catch (_) {
+            return null;
+          }
+        })
+        .whereType<Notice>()
+        .toList();
+  }
+
+  Future<void> addToFavorites(Notice notice) async {
+    final favorites = getFavorites();
+    // Avoid duplicates
+    if (favorites.any((n) => n.id == notice.id)) return;
+    favorites.add(notice);
+    await _writeFavorites(favorites);
+  }
+
+  Future<void> removeFromFavorites(String noticeId) async {
+    final favorites = getFavorites()
+        .where((n) => n.id != noticeId)
+        .toList();
+    await _writeFavorites(favorites);
+  }
+
+  bool isFavorite(String noticeId) {
+    return getFavorites().any((n) => n.id == noticeId);
+  }
+
+  Future<void> _writeFavorites(List<Notice> favorites) async {
+    await _prefs.setStringList(
+      _kFavorites,
+      favorites.map((n) => jsonEncode(n.toJson())).toList(),
+    );
   }
 }

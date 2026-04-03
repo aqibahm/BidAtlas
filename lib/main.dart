@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'services/notification_service.dart';
 import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
-import 'screens/home_screen.dart';
+import 'screens/main_navigation_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,7 +29,7 @@ class BidAtlasApp extends StatelessWidget {
       title:                      'Bid Atlas',
       debugShowCheckedModeBanner: false,
       theme:                      AppTheme.light,
-      home:                       const HomeScreen(),
+      home:                       const MainNavigationScreen(),
     );
   }
 }
