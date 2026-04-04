@@ -18,11 +18,13 @@ class _SavedScreenState extends State<SavedScreen> {
   final NotificationService _notifications = NotificationService();
   List<SavedKeyword>  _keywords = [];
   bool _loaded = false;
+  bool _notificationsEnabled = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _checkNotificationStatus();
   }
 
   Future<void> _load() async {
@@ -33,6 +35,29 @@ class _SavedScreenState extends State<SavedScreen> {
     });
   }
 
+  Future<void> _checkNotificationStatus() async {
+    final enabled = await _notifications.areNotificationsEnabled();
+    if (mounted) {
+      setState(() => _notificationsEnabled = enabled);
+    }
+  }
+
+  Future<void> _requestPermissions() async {
+    await _notifications.requestPermissions();
+    await _checkNotificationStatus();
+    
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_notificationsEnabled 
+            ? 'Notifications enabled!' 
+            : 'Please enable notifications in your device settings.'),
+          backgroundColor: _notificationsEnabled ? Colors.green : Colors.orange,
+        ),
+      );
+    }
+  }
+
   Future<void> _toggleAlert(SavedKeyword kw) async {
     await _storage.updateKeyword(kw.copyWith(alertEnabled: !kw.alertEnabled));
     _load();
@@ -41,6 +66,29 @@ class _SavedScreenState extends State<SavedScreen> {
   Future<void> _delete(SavedKeyword kw) async {
     await _storage.deleteKeyword(kw.keyword);
     _load();
+  }
+
+  Future<void> _testNotification() async {
+    try {
+      await _notifications.testNotification();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Test notification sent!'),
+            backgroundColor: Colors.blue,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to send test notification: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _simulateAlerts() async {
@@ -72,6 +120,21 @@ class _SavedScreenState extends State<SavedScreen> {
       appBar: AppBar(
         title: const Text('Saved Keywords'),
         actions: [
+          IconButton(
+            icon: Icon(
+              _notificationsEnabled ? Icons.notifications : Icons.notifications_off,
+              color: _notificationsEnabled ? null : Colors.orange,
+            ),
+            tooltip: _notificationsEnabled 
+              ? 'Notifications enabled' 
+              : 'Tap to enable notifications',
+            onPressed: _notificationsEnabled ? null : _requestPermissions,
+          ),
+          IconButton(
+            icon: const Icon(Icons.notifications_active),
+            tooltip: 'Test notification',
+            onPressed: _testNotification,
+          ),
           IconButton(
             icon: const Icon(Icons.play_arrow),
             tooltip: 'Test Alerts',

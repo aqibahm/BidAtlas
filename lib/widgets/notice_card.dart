@@ -725,9 +725,20 @@ class _SourceBadge extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       border:       Border.all(color: color.withOpacity(0.3)),
     ),
-    child: Text(
-      source == 'World Bank' ? '🌍 World Bank' : '🇪🇺 TED Europa',
-      style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w500),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          source == 'World Bank' ? Icons.account_balance : Icons.flag,
+          size: 12,
+          color: color,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          source == 'World Bank' ? 'World Bank' : 'TED Europa',
+          style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w500),
+        ),
+      ],
     ),
   );
 }
@@ -759,8 +770,15 @@ class _CountryBadge extends StatelessWidget {
       color:        const Color(0xFFFFF8E1),
       borderRadius: BorderRadius.circular(20),
     ),
-    child: Text('🌍 $country',
-        style: const TextStyle(fontSize: 11, color: Color(0xFF795500))),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.location_on, size: 12, color: Color(0xFF795500)),
+        const SizedBox(width: 4),
+        Text(country,
+            style: const TextStyle(fontSize: 11, color: Color(0xFF795500))),
+      ],
+    ),
   );
 }
 
@@ -774,26 +792,38 @@ class _DeadlineBadge extends StatelessWidget {
     final Color bg;
     final Color fg;
     final String label;
+    final IconData icon;
 
     if (notice.isExpired) {
       bg = const Color(0xFFFEE2E2); fg = AppTheme.urgentRed;
-      label = '⚠ Expired';
+      label = notice.formattedDeadline;
+      icon = Icons.warning;
     } else if (notice.isUrgent) {
       bg = const Color(0xFFFEE2E2); fg = AppTheme.urgentRed;
-      label = '🔴 ${notice.formattedDeadline} (${days}d)';
+      label = '${notice.formattedDeadline} (${days}d)';
+      icon = Icons.schedule;
     } else if (notice.isWarning) {
       bg = const Color(0xFFFFF3E0); fg = AppTheme.warnAmber;
-      label = '🟡 ${notice.formattedDeadline} (${days}d)';
+      label = '${notice.formattedDeadline} (${days}d)';
+      icon = Icons.access_time;
     } else {
       bg = const Color(0xFFE8F5E9); fg = AppTheme.okGreen;
-      label = '🟢 ${notice.formattedDeadline}';
+      label = notice.formattedDeadline;
+      icon = Icons.check_circle;
     }
 
     return Container(
       padding:    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-      child:      Text(label,
-          style: TextStyle(fontSize: 11, color: fg, fontWeight: FontWeight.w500)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: fg),
+          const SizedBox(width: 4),
+          Text(label,
+              style: TextStyle(fontSize: 11, color: fg, fontWeight: FontWeight.w500)),
+        ],
+      ),
     );
   }
 }

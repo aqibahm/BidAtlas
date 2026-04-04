@@ -145,16 +145,6 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('BidAtlas'),
         backgroundColor: AppTheme.navy,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon:    const Icon(Icons.bookmark_outline),
-            tooltip: 'Saved keywords',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SavedScreen()),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
@@ -191,8 +181,14 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text('🌐 Global Procurement Notice Tracker',
-              style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+          child: Row(
+            children: [
+              Icon(Icons.public, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              const Text('Global Procurement Notice Tracker',
+                  style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+            ],
+          ),
         ),
         const SizedBox(height: 2),
         Padding(
@@ -249,7 +245,14 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: FilterChip(
-            label:         const Text('🌍 World Bank'),
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.account_balance, size: 16),
+                const SizedBox(width: 4),
+                const Text('World Bank'),
+              ],
+            ),
             selected:      _includeWB,
             onSelected:    (v) => setState(() => _includeWB = v),
             selectedColor: AppTheme.blue.withOpacity(0.15),
@@ -259,7 +262,14 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: FilterChip(
-            label:         const Text('🇪🇺 TED Europa'),
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.flag, size: 16),
+                const SizedBox(width: 4),
+                const Text('TED Europa'),
+              ],
+            ),
             selected:      _includeTED,
             onSelected:    (v) => setState(() => _includeTED = v),
             selectedColor: AppTheme.tedBlue.withOpacity(0.15),
@@ -365,7 +375,14 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: FilterChip(
-            label:         const Text('⏰ Expiring Soon (≤14 days)'),
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.schedule, size: 16),
+                const SizedBox(width: 4),
+                const Text('Expiring Soon (≤14 days)'),
+              ],
+            ),
             selected:      _showExpiringSoon,
             onSelected:    (v) => setState(() => _showExpiringSoon = v),
             selectedColor: AppTheme.warnAmber.withOpacity(0.15),
@@ -387,7 +404,14 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: FilterChip(
-            label:         const Text('⭐ Show Favorites Only'),
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.favorite, size: 16),
+                const SizedBox(width: 4),
+                const Text('Show Favorites Only'),
+              ],
+            ),
             selected:      _showFavoritesOnly,
             onSelected:    (v) => setState(() => _showFavoritesOnly = v),
             selectedColor: Colors.red.withOpacity(0.15),
@@ -505,15 +529,21 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.search_off, size: 48, color: Colors.grey[300]),
-          const SizedBox(height: 12),
-          Text(
-            _lastKeyword.isEmpty
-                ? 'Search for a keyword to get started'
-                : _selectedCountry != null
-                    ? 'No results found for "$_lastKeyword" in $_selectedCountry'
-                    : 'No results found for "$_lastKeyword"',
-            style: TextStyle(color: Colors.grey[500]),
+          Icon(Icons.search_off, size: 40, color: Colors.grey[300]),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              _lastKeyword.isEmpty
+                  ? 'Search for a keyword to get started'
+                  : _selectedCountry != null
+                      ? 'No results found for "$_lastKeyword" in $_selectedCountry'
+                      : 'No results found for "$_lastKeyword"',
+              style: TextStyle(color: Colors.grey[500], fontSize: 14),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),
