@@ -235,27 +235,17 @@ class AboutScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF2F2F7),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        _buildFeatureItem('🌍', 'Global Coverage', 'Access procurement notices from World Bank and TED Europa'),
-                        Divider(height: 1, color: Colors.grey[300]),
-                        _buildFeatureItem('🔍', 'Advanced Search', 'Search by keywords with real-time filtering options'),
-                        Divider(height: 1, color: Colors.grey[300]),
-                        _buildFeatureItem('🏷️', 'Smart Filtering', 'Filter by country, urgency, and source institutions'),
-                        Divider(height: 1, color: Colors.grey[300]),
-                        _buildFeatureItem('⭐', 'Favorites', 'Save and organize notices you\'re interested in'),
-                        Divider(height: 1, color: Colors.grey[300]),
-                        _buildFeatureItem('🔔', 'Saved Keywords', 'Set up alerts for specific procurement terms'),
-                        Divider(height: 1, color: Colors.grey[300]),
-                        _buildFeatureItem('🌐', 'Multi-language', 'Automatic translation of TED Europa notices to English'),
-                      ],
-                    ),
-                  ),
+                  _buildFeatureItem('🌍', 'Global Coverage', 'Access procurement notices from World Bank and TED Europa'),
+                  const SizedBox(height: 16),
+                  _buildFeatureItem('🔍', 'Advanced Search', 'Search by keywords with real-time filtering options'),
+                  const SizedBox(height: 16),
+                  _buildFeatureItem('🏷️', 'Smart Filtering', 'Filter by country, urgency, and source institutions'),
+                  const SizedBox(height: 16),
+                  _buildFeatureItem('⭐', 'Favorites', 'Save and organize notices you\'re interested in'),
+                  const SizedBox(height: 16),
+                  _buildFeatureItem('🔔', 'Saved Keywords', 'Set up alerts for specific procurement terms'),
+                  const SizedBox(height: 16),
+                  _buildFeatureItem('🌐', 'Multi-language', 'Automatic translation of TED Europa notices to English'),
                 ],
               ),
             ),
@@ -310,12 +300,30 @@ class AboutScreen extends StatelessWidget {
   }
 
   Widget _buildFeatureItem(String icon, String title, String description) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.lightBlue.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.blue.withOpacity(0.1),
+          width: 1,
+        ),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(icon, style: const TextStyle(fontSize: 20)),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppTheme.blue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Center(
+              child: Text(icon, style: const TextStyle(fontSize: 16)),
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -329,13 +337,13 @@ class AboutScreen extends StatelessWidget {
                     color: AppTheme.navy,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   description,
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.grey[600],
-                    height: 1.3,
+                    color: Colors.grey[700],
+                    height: 1.4,
                   ),
                 ),
               ],
@@ -542,9 +550,37 @@ class CreditsScreen extends StatelessWidget {
                             ),
                             child: ElevatedButton(
                               onPressed: () async {
-                                const url = 'https://www.linkedin.com/in/aqib-ahmed';
-                                if (await canLaunchUrl(Uri.parse(url))) {
-                                  await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                                const url = 'https://www.linkedin.com/in/aqib-ahmed-8128373b0/';
+                                debugPrint('Attempting to launch URL: $url');
+                                try {
+                                  final uri = Uri.parse(url);
+                                  debugPrint('Parsed URI: $uri');
+                                  if (await canLaunchUrl(uri)) {
+                                    debugPrint('canLaunchUrl returned true, launching...');
+                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                    debugPrint('launchUrl completed successfully');
+                                  } else {
+                                    debugPrint('canLaunchUrl returned false, trying platform default...');
+                                    // Fallback: try launching directly
+                                    await launchUrl(uri, mode: LaunchMode.platformDefault);
+                                    debugPrint('platform default launch completed');
+                                  }
+                                } catch (e) {
+                                  debugPrint('Error launching URL: $e');
+                                  // If all else fails, show a snackbar with the URL
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Could not open LinkedIn. URL: $url'),
+                                        action: SnackBarAction(
+                                          label: 'Copy',
+                                          onPressed: () {
+                                            // You could add clipboard functionality here
+                                          },
+                                        ),
+                                      ),
+                                    );
+                                  }
                                 }
                               },
                               style: ElevatedButton.styleFrom(

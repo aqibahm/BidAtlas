@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import '../models/saved_keyword.dart';
 import '../services/storage_service.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 
 class SavedScreen extends StatefulWidget {
@@ -14,6 +15,7 @@ class SavedScreen extends StatefulWidget {
 
 class _SavedScreenState extends State<SavedScreen> {
   late StorageService _storage;
+  final NotificationService _notifications = NotificationService();
   List<SavedKeyword>  _keywords = [];
   bool _loaded = false;
 
@@ -41,10 +43,42 @@ class _SavedScreenState extends State<SavedScreen> {
     _load();
   }
 
+  Future<void> _simulateAlerts() async {
+    try {
+      await _notifications.simulateAlerts();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Alert simulation complete! Check notifications.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Alert simulation failed: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Saved Keywords')),
+      appBar: AppBar(
+        title: const Text('Saved Keywords'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.play_arrow),
+            tooltip: 'Test Alerts',
+            onPressed: _simulateAlerts,
+          ),
+        ],
+      ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : _keywords.isEmpty
@@ -72,6 +106,9 @@ class _SavedScreenState extends State<SavedScreen> {
         const SizedBox(height: 6),
         Text('Search and tap Save to track a keyword',
             style: TextStyle(color: Colors.grey[400], fontSize: 12)),
+        const SizedBox(height: 16),
+        Text('Use the ▶️ button to test alerts',
+            style: TextStyle(color: AppTheme.blue, fontSize: 12, fontWeight: FontWeight.w500)),
       ],
     ),
   );

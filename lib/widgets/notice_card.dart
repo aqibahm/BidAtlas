@@ -64,13 +64,18 @@ class _NoticeCardState extends State<NoticeCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    widget.notice.title,
-                    style: const TextStyle(
-                      fontSize:   16,
-                      fontWeight: FontWeight.w600,
-                      color:      AppTheme.navy,
-                      height:     1.3,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 48), // Leave space for favorites icon
+                    child: Text(
+                      widget.notice.title,
+                      style: const TextStyle(
+                        fontSize:   16,
+                        fontWeight: FontWeight.w600,
+                        color:      AppTheme.navy,
+                        height:     1.3,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(height: 8),
