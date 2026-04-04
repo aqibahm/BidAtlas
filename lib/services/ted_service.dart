@@ -48,6 +48,8 @@ class TEDService {
         'notice-title',
         'buyer-name',
         'notice-type',
+        'buyer-country',
+        'publication-date',
       ],
       'page':             1,
       'limit':            rows,

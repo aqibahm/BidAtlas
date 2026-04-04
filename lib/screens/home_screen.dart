@@ -1,6 +1,7 @@
 // lib/screens/home_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../models/notice.dart';
 import '../models/saved_keyword.dart';
 import '../services/world_bank_service.dart';
@@ -31,6 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String       _sortBy = 'deadline'; // 'deadline' or 'published'
   String?      _selectedCountry; // null means show all countries
   bool         _showExpiringSoon = false; // filter for notices expiring ≤14 days
+  bool         _showFavoritesOnly = false; // filter to show only favorited notices
 
   late StorageService _storage;
 
@@ -71,6 +73,22 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
 
     _sortResults();
+
+    if (results.isNotEmpty) {
+      final first = results.first;
+      debugPrint('First search result fields:');
+      debugPrint('  title: ${first.title}');
+      debugPrint('  description: ${first.description.length} chars');
+      debugPrint('  agency: ${first.agency}');
+      debugPrint('  amount: ${first.amount}');
+      debugPrint('  deadline: ${first.deadline}');
+      debugPrint('  publicationDate: ${first.publicationDate}');
+      debugPrint('  procedureType: ${first.procedureType}');
+      debugPrint('  awardCriteria: ${first.awardCriteria}');
+      debugPrint('  mainActivity: ${first.mainActivity}');
+      debugPrint('  contactPoint: ${first.contactPoint}');
+      debugPrint('  contactEmail: ${first.contactEmail}');
+    }
 
     setState(() { _notices = results; _loading = false; });
   }
@@ -161,8 +179,10 @@ class _HomeScreenState extends State<HomeScreen> {
         end: Alignment.bottomCenter,
         colors: [
           AppTheme.navy,
-          AppTheme.navy.withOpacity(0.8),
+          AppTheme.navy,
+          Colors.white,
         ],
+        stops: [0.0, 0.7, 1.0],
       ),
     ),
     padding: const EdgeInsets.only(bottom: 16),
@@ -356,6 +376,28 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
+  Widget _buildFavoritesFilter() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: Row(
+      children: [
+        Text(
+          'Favorites:',
+          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilterChip(
+            label:         const Text('⭐ Show Favorites Only'),
+            selected:      _showFavoritesOnly,
+            onSelected:    (v) => setState(() => _showFavoritesOnly = v),
+            selectedColor: Colors.red.withOpacity(0.15),
+            checkmarkColor: Colors.red,
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _buildResultsSlider() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: Column(
@@ -390,6 +432,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _buildToggles(),
       _buildSortOptions(),
       _buildCountryFilter(),
+      _buildFavoritesFilter(),
       _buildExpiringSoonFilter(),
       _buildResultsSlider(),
     ],
@@ -409,14 +452,27 @@ class _HomeScreenState extends State<HomeScreen> {
         padding:          const EdgeInsets.symmetric(horizontal: 16),
         itemCount:        _quickKeywords.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder:      (_, i) => ActionChip(
-          label:           Text(_quickKeywords[i]),
-          backgroundColor: AppTheme.lightBlue,
-          labelStyle:      const TextStyle(fontSize: 12, color: AppTheme.navy),
-          onPressed: () {
-            _controller.text = _quickKeywords[i];
-            _search(_quickKeywords[i]);
-          },
+        itemBuilder:      (_, i) => Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: ActionChip(
+            label:           Text(_quickKeywords[i]),
+            backgroundColor: AppTheme.lightBlue,
+            labelStyle:      const TextStyle(fontSize: 12, color: AppTheme.navy),
+            onPressed: () {
+              _controller.text = _quickKeywords[i];
+              _search(_quickKeywords[i]);
+            },
+          ),
         ),
       ),
     ),
@@ -427,6 +483,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Filter notices by selected country and expiring soon
     final filteredNotices = _notices.where((notice) {
+      // Favorites filter
+      if (_showFavoritesOnly && !_storage.isFavorite(notice.id)) {
+        return false;
+      }
       // Country filter
       if (_selectedCountry != null && notice.country != _selectedCountry) {
         return false;

@@ -1,6 +1,7 @@
 // lib/screens/favorites_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../theme/app_theme.dart';
 import '../services/storage_service.dart';
 import '../widgets/notice_card.dart';
@@ -31,6 +32,22 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   Future<void> _loadFavorites() async {
     final favorites = _storageService.getFavorites();
+    debugPrint('Loaded ${favorites.length} favorites');
+    if (favorites.isNotEmpty) {
+      final first = favorites.first;
+      debugPrint('First favorite fields:');
+      debugPrint('  title: ${first.title}');
+      debugPrint('  description: ${first.description.length} chars');
+      debugPrint('  agency: ${first.agency}');
+      debugPrint('  amount: ${first.amount}');
+      debugPrint('  deadline: ${first.deadline}');
+      debugPrint('  publicationDate: ${first.publicationDate}');
+      debugPrint('  procedureType: ${first.procedureType}');
+      debugPrint('  awardCriteria: ${first.awardCriteria}');
+      debugPrint('  mainActivity: ${first.mainActivity}');
+      debugPrint('  contactPoint: ${first.contactPoint}');
+      debugPrint('  contactEmail: ${first.contactEmail}');
+    }
     setState(() {
       _favorites = favorites;
       _isLoading = false;

@@ -67,7 +67,7 @@ class WorldBankService {
       }
     }
 
-    final notices = raw
+     final notices = raw
         .whereType<Map<String, dynamic>>()
         .map((n) => Notice.fromWorldBank(n, keyword))
         .toList();
